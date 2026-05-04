@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus | Agency SaaS Dashboard</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        // Tailwind Configuration
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: { 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5' },
+                        dark: { bg: '#0f172a', card: '#1e293b', border: '#334155' },
+                        light: { bg: '#f8fafc', card: '#ffffff', border: '#e2e8f0' }
+                    },
+                    boxShadow: { 'glass': '0 8px 32px 0 rgba(0, 0, 0, 0.1)' }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Styles & Utilities */
+        body { transition: background-color 0.3s ease, color 0.3s ease; overflow-x: hidden; }
+        
+        /* Glassmorphism */
+        .glass { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+        .dark .glass { background: rgba(30, 41, 59, 0.7); border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .glass-light { background: rgba(255, 255, 255, 0.7); border-bottom: 1px solid rgba(0,0,0,0.05); }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Animations */
+        .animate-fade-in { animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; opacity: 0; transform: translateY(10px); }
+        @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+        
+        /* Loader */
+        #loader { transition: opacity 0.5s ease; }
+        .loader-circle { width: 40px; height: 40px; border: 3px solid rgba(99, 102, 241, 0.3); border-top-color: #6366f1; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Sidebar Transition */
+        #sidebar { transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .nav-text { transition: opacity 0.2s; white-space: nowrap; }
+        .sidebar-collapsed { width: 5rem !important; }
+        .sidebar-collapsed .nav-text, .sidebar-collapsed .logo-text { opacity: 0; display: none; }
+    </style>
+</head>
+<body class="bg-light-bg text-slate-800 dark:bg-dark-bg dark:text-slate-200 h-screen flex overflow-hidden selection:bg-brand-500 selection:text-white">
+
+    <!-- ⏳ Loader -->
+    <div id="loader" class="fixed inset-0 z-[100] bg-light-bg dark:bg-dark-bg flex items-center justify-center">
+        <div class="loader-circle"></div>
+    </div>
+
+    <!-- 📊 Sidebar -->
+    <aside id="sidebar" class="w-64 bg-light-card dark:bg-dark-card border-r border-light-border dark:border-dark-border flex flex-col justify-between h-full relative z-40 hidden md:flex shrink-0">
+        <div>
+            <!-- Logo -->
+            <div class="h-16 flex items-center px-6 border-b border-light-border dark:border-dark-border">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white font-bold text-xl shrink-0"><i class="fas fa-layer-group"></i></div>
+                <span class="logo-text ml-3 font-bold text-xl tracking-tight">Nexus<span class="text-brand-500">.</span></span>
+            </div>
+            
+            <!-- Nav Links -->
+            <nav class="p-4 space-y-1 mt-4" id="navMenu">
+                <button data-target="dashboard" class="nav-link w-full flex items-center px-3 py-2.5 rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 transition-all group relative">
+                    <i class="fas fa-chart-pie w-6 text-center text-lg"></i>
+                    <span class="nav-text ml-3 font-medium text-sm">Dashboard</span>
+                </button>
+                <button data-target="projects" class="nav-link w-full flex items-center px-3 py-2.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all group">
+                    <i class="fas fa-folder-open w-6 text-center text-lg group-hover:text-brand-500 transition-colors"></i>
+                    <span class="nav-text ml-3 font-medium text-sm">Projects</span>
+                </button>
+                <button data-target="clients" class="nav-link w-full flex items-center px-3 py-2.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all group">
+                    <i class="fas fa-users w-6 text-center text-lg group-hover:text-brand-500 transition-colors"></i>
+                    <span class="nav-text ml-3 font-medium text-sm">Clients</span>
+                </button>
+                <button data-target="analytics" class="nav-link w-full flex items-center px-3 py-2.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all group">
+                    <i class="fas fa-chart-line w-6 text-center text-lg group-hover:text-brand-500 transition-colors"></i>
+                    <span class="nav-text ml-3 font-medium text-sm">Analytics</span>
+                </button>
+                <button data-target="messages" class="nav-link w-full flex items-center px-3 py-2.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all group relative">
+                    <i class="fas fa-comment-alt w-6 text-center text-lg group-hover:text-brand-500 transition-colors"></i>
+                    <span class="nav-text ml-3 font-medium text-sm">Messages</span>
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full nav-text">3</span>
+                </button>
+            </nav>
+        </div>
+
+        <div class="p-4 border-t border-light-border dark:border-dark-border">
+            <button data-target="settings" class="nav-link w-full flex items-center px-3 py-2.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all group">
+                <i class="fas fa-cog w-6 text-center text-lg group-hover:text-brand-500 transition-colors"></i>
+                <span class="nav-text ml-3 font-medium text-sm">Settings</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <main class="flex-1 flex flex-col h-full relative overflow-hidden">
+        
+        <!-- 🔝 Top Navbar -->
+        <header class="h-16 glass dark:glass glass-light fixed top-0 right-0 left-0 md:left-64 z-30 flex items-center justify-between px-4 sm:px-6 transition-all duration-300" id="topNavbar">
+            <div class="flex items-center gap-4">
+                <button id="toggleSidebar" class="hidden md:block text-slate-500 hover:text-brand-500 transition-colors">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+                <button class="md:hidden text-slate-500"><i class="fas fa-bars text-xl"></i></button>
+                
+                <!-- Search -->
+                <div class="relative hidden sm:block w-64 group">
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-500 transition-colors"></i>
+                    <input type="text" placeholder="Search..." class="w-full bg-slate-100 dark:bg-slate-800/50 border border-transparent dark:border-dark-border text-sm rounded-full pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition-all text-slate-700 dark:text-slate-200">
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4 sm:gap-6">
+                <!-- Theme Toggle -->
+                <button id="themeToggle" class="text-slate-500 hover:text-brand-500 transition-colors w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i class="fas fa-moon text-lg dark:hidden"></i>
+                    <i class="fas fa-sun text-lg hidden dark:block text-yellow-400"></i>
+                </button>
+                
+                <!-- Notifications -->
+                <button class="relative text-slate-500 hover:text-brand-500 transition-colors w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i class="far fa-bell text-xl"></i>
+                    <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border border-white dark:border-dark-bg"></span>
+                </button>
+
+                <!-- Profile -->
+                <div class="flex items-center gap-3 cursor-pointer pl-4 border-l border-light-border dark:border-dark-border">
+                    <img src="https://i.pravatar.cc/150?img=32" alt="User" class="w-9 h-9 rounded-full object-cover border-2 border-brand-500/30">
+                    <div class="hidden sm:block text-sm">
+                        <p class="font-semibold text-slate-800 dark:text-slate-200">Sarah Jane</p>
+                        <p class="text-[11px] text-slate-500">Admin</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Scrollable Content Area -->
+        <div class="flex-1 overflow-y-auto p-4 sm:p-6 mt-16 pb-24">
+            
+            <!-- ==============================
+                 1. DASHBOARD SECTION (Active)
+                 ============================== -->
+            <section id="dashboard" class="page-section space-y-6">
+                <div class="flex justify-between items-end animate-fade-in">
+                    <div>
+                        <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Dashboard Overview</h1>
+                        <p class="text-sm text-slate-500 mt-1">Welcome back, here's what's happening today.</p>
+                    </div>
+                    <button class="hidden sm:flex bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all items-center gap-2 shadow-lg shadow-brand-500/30">
+                        <i class="fas fa-plus"></i> New Project
+                    </button>
+                </div>
+
+                <!-- 📈 Stats Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                    <!-- Card 1 -->
+                    <div class="bg-light-card dark:bg-dark-card rounded-2xl p-5 shadow-sm border border-light-border dark:border-dark-border hover:-translate-y-1 transition-transform duration-300 group animate-fade-in" style="animation-delay: 0.1s;">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-slate-500 dark:text-slate-400 font-medium mb-1">Total Revenue</p>
+                                <h3 class="text-2xl font-bold dark:text-white">$<span class="counter" data-target="124500">0</span></h3>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center text-green-500 group-hover:scale-110 transition-transform">
+                                <i class="fas fa-dollar-sign text-lg"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs text-green-500 mt-4 flex items-center gap-1"><i class="fas fa-arrow-up"></i> 12.5% <span class="text-slate-400 dark:text-slate-500">vs last month</span></p>
+                    </div>
+                    
+                    <!-- Card 2 -->
+                    <div class="bg-light-card dark:bg-dark-card rounded-2xl p-5 shadow-sm border border-light-border dark:border-dark-border hover:-translate-y-1 transition-transform duration-300 group animate-fade-in" style="animation-delay: 0.2s;">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-slate-500 dark:text-slate-400 font-medium mb-1">Active Projects</p>
+                                <h3 class="text-2xl font-bold dark:text-white"><span class="counter" data-target="45">0</span></h3>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-brand-500/10 flex items-center justify-center text-brand-500 group-hover:scale-110 transition-transform">
+                                <i class="fas fa-briefcase text-lg"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs text-brand-500 mt-4 flex items-center gap-1"><i class="fas fa-arrow-up"></i> 4.2% <span class="text-slate-400 dark:text-slate-500">vs last month</span></p>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="bg-light-card dark:bg-dark-card rounded-2xl p-5 shadow-sm border border-light-border dark:border-dark-border hover:-translate-y-1 transition-transform duration-300 group animate-fade-in" style="animation-delay: 0.3s;">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-slate-500 dark:text-slate-400 font-medium mb-1">Total Clients</p>
+                                <h3 class="text-2xl font-bold dark:text-white"><span class="counter" data-target="128">0</span></h3>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-500 group-hover:scale-110 transition-transform">
+                                <i class="fas fa-users text-lg"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs text-purple-500 mt-4 flex items-center gap-1"><i class="fas fa-arrow-up"></i> 8.1% <span class="text-slate-400 dark:text-slate-500">vs last month</span></p>
+                    </div>
+
+                    <!-- Card 4 -->
+                    <div class="bg-light-card dark:bg-dark-card rounded-2xl p-5 shadow-sm border border-light-border dark:border-dark-border hover:-translate-y-1 transition-transform duration-300 group animate-fade-in" style="animation-delay: 0.4s;">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-slate-500 dark:text-slate-400 font-medium mb-1">Task Completion</p>
+                                <h3 class="text-2xl font-bold dark:text-white"><span class="counter" data-target="92">0</span>%</h3>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center text-orange-500 group-hover:scale-110 transition-transform">
+                                <i class="fas fa-check-circle text-lg"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs text-red-500 mt-4 flex items-center gap-1"><i class="fas fa-arrow-down"></i> 1.2% <span class="text-slate-400 dark:text-slate-500">vs last month</span></p>
+                    </div>
+                </div>
+
+                <!-- 📉 Charts Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in" style="animation-delay: 0.5s;">
+                    <!-- Line Chart -->
+                    <div class="lg:col-span-2 bg-light-card dark:bg-dark-card rounded-2xl p-5 shadow-sm border border-light-border dark:border-dark-border">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-slate-800 dark:text-white">Revenue Growth</h3>
+                            <select class="bg-slate-100 dark:bg-slate-800 border-none text-xs rounded-lg px-2 py-1 outline-none text-slate-600 dark:text-slate-300 cursor-pointer">
+                                <option>This Year</option>
+                                <option>Last Year</option>
+                            </select>
+                        </div>
+                        <div class="relative h-64 w-full">
+                            <canvas id="revenueChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Doughnut Chart -->
+                    <div class="bg-light-card dark:bg-dark-card rounded-2xl p-5 shadow-sm border border-light-border dark:border-dark-border">
+                        <h3 class="font-bold text-slate-800 dark:text-white mb-4">Client Demographics</h3>
+                        <div class="relative h-56 w-full flex justify-center">
+                            <canvas id="clientChart"></canvas>
+                        </div>
+                        <div class="mt-4 flex justify-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-brand-500"></span> Tech</span>
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-purple-500"></span> Health</span>
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Finance</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 🧾 Recent Projects Table -->
+                <div class="bg-light-card dark:bg-dark-card rounded-2xl shadow-sm border border-light-border dark:border-dark-border overflow-hidden animate-fade-in" style="animation-delay: 0.6s;">
+                    <div class="p-5 border-b border-light-border dark:border-dark-border flex justify-between items-center">
+                        <h3 class="font-bold text-slate-800 dark:text-white">Recent Projects</h3>
+                        <a href="#" class="text-sm text-brand-500 hover:text-brand-600 font-medium">View All</a>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 dark:bg-slate-800/50 text-xs uppercase text-slate-500 dark:text-slate-400 border-b border-light-border dark:border-dark-border">
+                                    <th class="p-4 font-medium">Project Name</th>
+                                    <th class="p-4 font-medium">Client</th>
+                                    <th class="p-4 font-medium">Status</th>
+                                    <th class="p-4 font-medium">Progress</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-sm text-slate-700 dark:text-slate-300" id="dashboardTableBody">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==============================
+                 2. PROJECTS SECTION
+                 ============================== -->
+            <section id="projects" class="page-section hidden space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 animate-fade-in">
+                    <h1 class="text-2xl font-bold text-slate-800 dark:text-white">All Projects</h1>
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <input type="text" id="projectSearch" placeholder="Filter projects..." class="w-full sm:w-64 bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                    </div>
+                </div>
+                <div class="bg-light-card dark:bg-dark-card rounded-2xl shadow-sm border border-light-border dark:border-dark-border overflow-hidden animate-fade-in" style="animation-delay: 0.1s;">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 dark:bg-slate-800/50 text-xs uppercase text-slate-500 border-b border-light-border dark:border-dark-border">
+                                    <th class="p-4 font-medium">Project Name</th>
+                                    <th class="p-4 font-medium">Client</th>
+                                    <th class="p-4 font-medium">Deadline</th>
+                                    <th class="p-4 font-medium">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fullProjectsTable">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==============================
+                 3. CLIENTS SECTION
+                 ============================== -->
+            <section id="clients" class="page-section hidden space-y-6">
+                <div class="flex justify-between items-center animate-fade-in">
+                    <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Client Directory</h1>
+                    <button class="bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded-lg text-sm transition-all"><i class="fas fa-plus"></i> Add Client</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-fade-in" id="clientsGrid" style="animation-delay: 0.1s;">
+                    <!-- Populated by JS -->
+                </div>
+            </section>
+
+            <!-- Placeholder sections for Analytics, Messages, Settings to complete SPA routing -->
+            <section id="analytics" class="page-section hidden flex items-center justify-center h-64">
+                <div class="text-center animate-fade-in"><i class="fas fa-chart-line text-4xl text-brand-500 mb-4 block"></i><h2 class="text-xl font-bold dark:text-white">Analytics Module</h2><p class="text-slate-500">Detailed reports coming soon.</p></div>
+            </section>
+            
+            <section id="messages" class="page-section hidden flex items-center justify-center h-64">
+                <div class="text-center animate-fade-in"><i class="fas fa-comments text-4xl text-brand-500 mb-4 block"></i><h2 class="text-xl font-bold dark:text-white">Messages</h2><p class="text-slate-500">Inbox functionality under construction.</p></div>
+            </section>
+
+            <!-- ==============================
+                 4. SETTINGS SECTION
+                 ============================== -->
+            <section id="settings" class="page-section hidden space-y-6">
+                <h1 class="text-2xl font-bold text-slate-800 dark:text-white animate-fade-in">Settings</h1>
+                <div class="bg-light-card dark:bg-dark-card rounded-2xl shadow-sm border border-light-border dark:border-dark-border p-6 max-w-2xl animate-fade-in" style="animation-delay: 0.1s;">
+                    <h3 class="text-lg font-bold mb-4 dark:text-white border-b border-light-border dark:border-dark-border pb-2">Appearance</h3>
+                    <div class="flex items-center justify-between py-2">
+                        <div>
+                            <p class="font-medium dark:text-white">Dark Mode</p>
+                            <p class="text-xs text-slate-500">Toggle dark theme across the application.</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="settingsThemeToggle" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-brand-500"></div>
+                        </label>
+                    </div>
+                    
+                    <h3 class="text-lg font-bold mt-8 mb-4 dark:text-white border-b border-light-border dark:border-dark-border pb-2">Profile Information</h3>
+                    <form class="space-y-4" onsubmit="event.preventDefault()">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">First Name</label>
+                                <input type="text" value="Sarah" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-brand-500 outline-none dark:text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Last Name</label>
+                                <input type="text" value="Jane" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-brand-500 outline-none dark:text-white">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Email Address</label>
+                            <input type="email" value="sarah.jane@nexus.com" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-brand-500 outline-none dark:text-white">
+                        </div>
+                        <button class="bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all">Save Changes</button>
+                    </form>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- 🧠 JavaScript Logic -->
+    <script>
+        // --- 1. State & Mock Data ---
+        const projectsData = [
+            { id: 1, name: "Nexus SaaS Platform", client: "Acme Corp", status: "In Progress", progress: 65, deadline: "Oct 24, 2026", img: "1" },
+            { id: 2, name: "Mobile App Redesign", client: "Zenith Tech", status: "Completed", progress: 100, deadline: "Sep 12, 2026", img: "2" },
+            { id: 3, name: "Marketing Website", client: "Globex", status: "Pending", progress: 15, deadline: "Nov 05, 2026", img: "3" },
+            { id: 4, name: "CRM Integration", client: "Initech", status: "In Progress", progress: 40, deadline: "Oct 30, 2026", img: "4" },
+            { id: 5, name: "Brand Identity", client: "Soylent", status: "Completed", progress: 100, deadline: "Aug 20, 2026", img: "5" }
+        ];
+
+        const clientsData = [
+            { name: "Acme Corp", contact: "john@acme.com", role: "Enterprise", img: "11" },
+            { name: "Zenith Tech", contact: "sarah@zenith.com", role: "Startup", img: "12" },
+            { name: "Globex", contact: "mike@globex.com", role: "Agency", img: "13" },
+            { name: "Initech", contact: "bill@initech.com", role: "Enterprise", img: "14" }
+        ];
+
+        // --- 2. Initialization ---
+        document.addEventListener("DOMContentLoaded", () => {
+            // Remove Loader
+            setTimeout(() => {
+                document.getElementById('loader').style.opacity = '0';
+                setTimeout(() => document.getElementById('loader').style.display = 'none', 500);
+            }, 800);
+
+            initTheme();
+            initSPA();
+            initCharts();
+            renderTables();
+            renderClients();
+            animateCounters();
+        });
+
+        // --- 3. Theme Management (Dark/Light Mode) ---
+        function initTheme() {
+            const html = document.documentElement;
+            const toggleBtn = document.getElementById('themeToggle');
+            const settingsToggle = document.getElementById('settingsThemeToggle');
+            
+            // Check local storage or system preference
+            if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                html.classList.add('dark');
+                settingsToggle.checked = true;
+            } else {
+                html.classList.remove('dark');
+                settingsToggle.checked = false;
+            }
+
+            const switchTheme = () => {
+                html.classList.toggle('dark');
+                const isDark = html.classList.contains('dark');
+                localStorage.setItem('theme', isDark ? 'dark' : 'light');
+                settingsToggle.checked = isDark;
+                // Re-render charts to update grid colors
+                initCharts(); 
+            };
+
+            toggleBtn.addEventListener('click', switchTheme);
+            settingsToggle.addEventListener('change', switchTheme);
+        }
+
+        // --- 4. Sidebar & SPA Navigation ---
+        function initSPA() {
+            // Sidebar Toggle
+            const sidebar = document.getElementById('sidebar');
+            const topNavbar = document.getElementById('topNavbar');
+            document.getElementById('toggleSidebar').addEventListener('click', () => {
+                sidebar.classList.toggle('sidebar-collapsed');
+                if(sidebar.classList.contains('sidebar-collapsed')) {
+                    topNavbar.classList.replace('md:left-64', 'md:left-20');
+                } else {
+                    topNavbar.classList.replace('md:left-20', 'md:left-64');
+                }
+            });
+
+            // SPA Routing
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('.page-section');
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    const targetId = e.currentTarget.getAttribute('data-target');
+                    if(!targetId) return;
+
+                    // Update UI active state
+                    navLinks.forEach(btn => {
+                        btn.classList.remove('bg-brand-50', 'text-brand-600', 'dark:bg-brand-500/10', 'dark:text-brand-400');
+                        btn.classList.add('text-slate-500', 'dark:text-slate-400', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
+                    });
+                    e.currentTarget.classList.remove('text-slate-500', 'dark:text-slate-400', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
+                    e.currentTarget.classList.add('bg-brand-50', 'text-brand-600', 'dark:bg-brand-500/10', 'dark:text-brand-400');
+
+                    // Switch Sections
+                    sections.forEach(sec => sec.classList.add('hidden'));
+                    const targetSec = document.getElementById(targetId);
+                    targetSec.classList.remove('hidden');
+                    
+                    // Re-trigger animations
+                    const animates = targetSec.querySelectorAll('.animate-fade-in');
+                    animates.forEach(el => {
+                        el.style.animation = 'none';
+                        el.offsetHeight; /* trigger reflow */
+                        el.style.animation = null; 
+                    });
+
+                    // Update charts if dashboard
+                    if(targetId === 'dashboard') animateCounters();
+                });
+            });
+        }
+
+        // --- 5. Animated Counters ---
+        function animateCounters() {
+            const counters = document.querySelectorAll('.counter');
+            counters.forEach(counter => {
+                counter.innerText = '0';
+                const target = +counter.getAttribute('data-target');
+                const duration = 1500; // ms
+                const increment = target / (duration / 16); // 60fps
+
+                let current = 0;
+                const updateCounter = () => {
+                    current += increment;
+                    if (current < target) {
+                        counter.innerText = Math.ceil(current).toLocaleString();
+                        requestAnimationFrame(updateCounter);
+                    } else {
+                        counter.innerText = target.toLocaleString();
+                    }
+                };
+                updateCounter();
+            });
+        }
+
+        // --- 6. Chart.js Implementation ---
+        let revChartInstance, clientChartInstance;
+        function initCharts() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const gridColor = isDark ? '#334155' : '#e2e8f0';
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+
+            Chart.defaults.color = textColor;
+            Chart.defaults.font.family = "'Inter', sans-serif";
+
+            // Destroy existing instances to prevent memory leaks/overlap on theme change
+            if(revChartInstance) revChartInstance.destroy();
+            if(clientChartInstance) clientChartInstance.destroy();
+
+            // Revenue Line Chart
+            const ctxRev = document.getElementById('revenueChart').getContext('2d');
+            
+            // Create Gradient
+            const gradient = ctxRev.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(99, 102, 241, 0.4)');
+            gradient.addColorStop(1, 'rgba(99, 102, 241, 0)');
+
+            revChartInstance = new Chart(ctxRev, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'],
+                    datasets: [{
+                        label: 'Revenue',
+                        data: [12000, 19000, 15000, 28000, 22000, 35000, 31000, 42000],
+                        borderColor: '#6366f1',
+                        backgroundColor: gradient,
+                        borderWidth: 2,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#6366f1',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        fill: true,
+                        tension: 0.4 // Smooth curves
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: gridColor, drawBorder: false }, ticks: { callback: (value) => '$' + value / 1000 + 'k' } },
+                        x: { grid: { display: false, drawBorder: false } }
+                    },
+                    interaction: { mode: 'index', intersect: false }
+                }
+            });
+
+            // Client Pie/Doughnut Chart
+            const ctxClient = document.getElementById('clientChart').getContext('2d');
+            clientChartInstance = new Chart(ctxClient, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Tech', 'Health', 'Finance'],
+                    datasets: [{
+                        data: [55, 30, 15],
+                        backgroundColor: ['#6366f1', '#a855f7', '#34d399'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '75%',
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        // --- 7. Data Rendering & Logic ---
+        function getStatusPill(status) {
+            if(status === 'Completed') return `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-green-100 text-green-600 dark:bg-green-500/10 dark:text-green-400 border border-green-200 dark:border-green-500/20">Completed</span>`;
+            if(status === 'In Progress') return `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-100 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 border border-brand-200 dark:border-brand-500/20">In Progress</span>`;
+            return `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400 border border-amber-200 dark:border-amber-500/20">Pending</span>`;
+        }
+
+        function renderTables() {
+            // Dashboard Table (Top 3)
+            const dashTbody = document.getElementById('dashboardTableBody');
+            dashTbody.innerHTML = projectsData.slice(0, 3).map(p => `
+                <tr class="border-b border-light-border dark:border-dark-border hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
+                    <td class="p-4 font-medium flex items-center gap-3">
+                        <img src="https://i.pravatar.cc/150?img=${p.img}" class="w-8 h-8 rounded-lg object-cover" alt="client">
+                        ${p.name}
+                    </td>
+                    <td class="p-4 text-slate-500 dark:text-slate-400">${p.client}</td>
+                    <td class="p-4">${getStatusPill(p.status)}</td>
+                    <td class="p-4">
+                        <div class="flex items-center gap-2">
+                            <div class="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-1.5">
+                                <div class="bg-brand-500 h-1.5 rounded-full" style="width: ${p.progress}%"></div>
+                            </div>
+                            <span class="text-xs text-slate-500">${p.progress}%</span>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Full Projects Table
+            const renderFullTable = (data) => {
+                document.getElementById('fullProjectsTable').innerHTML = data.map(p => `
+                    <tr class="border-b border-light-border dark:border-dark-border hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
+                        <td class="p-4 font-medium dark:text-white">${p.name}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${p.client}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400 text-xs"><i class="far fa-calendar-alt mr-1"></i>${p.deadline}</td>
+                        <td class="p-4">${getStatusPill(p.status)}</td>
+                    </tr>
+                `).join('');
+            };
+            
+            renderFullTable(projectsData);
+
+            // Filter logic
+            document.getElementById('projectSearch').addEventListener('input', (e) => {
+                const term = e.target.value.toLowerCase();
+                const filtered = projectsData.filter(p => p.name.toLowerCase().includes(term) || p.client.toLowerCase().includes(term));
+                renderFullTable(filtered);
+            });
+        }
+
+        function renderClients() {
+            const grid = document.getElementById('clientsGrid');
+            grid.innerHTML = clientsData.map(c => `
+                <div class="bg-light-card dark:bg-dark-card rounded-2xl p-6 shadow-sm border border-light-border dark:border-dark-border text-center hover:-translate-y-1 hover:shadow-lg transition-all duration-300 group cursor-pointer">
+                    <img src="https://i.pravatar.cc/150?img=${c.img}" class="w-20 h-20 rounded-full mx-auto mb-4 border-4 border-slate-50 dark:border-slate-800 group-hover:border-brand-100 dark:group-hover:border-brand-900 transition-colors" alt="${c.name}">
+                    <h3 class="font-bold text-lg text-slate-800 dark:text-white">${c.name}</h3>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">${c.role}</p>
+                    <div class="flex justify-center gap-2">
+                        <button class="w-8 h-8 rounded-full bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 hover:bg-brand-500 hover:text-white transition-colors flex items-center justify-center"><i class="fas fa-envelope"></i></button>
+                        <button class="w-8 h-8 rounded-full bg-slate-50 text-slate-600 dark:bg-slate-800 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors flex items-center justify-center"><i class="fas fa-ellipsis-v"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
